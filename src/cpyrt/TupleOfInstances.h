@@ -16,10 +16,6 @@ namespace cppjit::cpyrt {
 extern PyTypeObject TupleOfInstances_Type;
 extern PyTypeObject InstanceArrayIter_Type;
 
-template <typename T> inline bool TupleOfInstances_Check(T* object) {
-  return object && PyObject_TypeCheck(object, &TupleOfInstances_Type);
-}
-
 template <typename T> inline bool TupleOfInstances_CheckExact(T* object) {
   return object && Py_TYPE(object) == &TupleOfInstances_Type;
 }

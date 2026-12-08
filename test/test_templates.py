@@ -37,7 +37,6 @@ class TestTEMPLATES:
         """Template member functions lookup and calls"""
 
         import ctypes
-        import sys
 
         import cppjit
 
@@ -52,11 +51,7 @@ class TestTEMPLATES:
         assert m.get_size[int]() == m.get_int_size()
 
         # specialized
-        if sys.hexversion >= 0x3000000:
-            targ = "long"
-        else:
-            targ = long  # noqa: F821
-        assert m.get_size[targ]() == m.get_long_size()
+        assert m.get_size["long"]() == m.get_long_size()
 
         assert m.get_size(ctypes.c_double(3.14)) == m.get_size["double"]()
         assert m.get_size(ctypes.c_double(3.14).value) == m.get_size["double"]() + 1

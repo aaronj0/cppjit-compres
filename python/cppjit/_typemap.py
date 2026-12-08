@@ -3,7 +3,6 @@ for typedef-ed C++ builtin types.
 """
 
 import ctypes
-import sys
 import types
 
 
@@ -53,14 +52,11 @@ def with_metaclass(meta, *bases):
     # the actual metaclass.
     class metaclass(type):
         def __new__(cls, name, this_bases, d):
-            if sys.version_info[:2] >= (3, 7):
-                # This version introduced PEP 560 that requires a bit
-                # of extra care (we mimic what is done by __build_class__).
-                resolved_bases = types.resolve_bases(bases)
-                if resolved_bases is not bases:
-                    d["__orig_bases__"] = bases
-            else:
-                resolved_bases = bases
+            # PEP 560 requires a bit of extra care (we mimic what is
+            # done by __build_class__).
+            resolved_bases = types.resolve_bases(bases)
+            if resolved_bases is not bases:
+                d["__orig_bases__"] = bases
             return meta(name, resolved_bases, d)
 
         @classmethod
@@ -98,20 +94,14 @@ def initialize(backend):
     str_tm = _create_mapper(str)
     for tp in ["char", "unsigned char", "signed char"]:
         tm[tp] = str_tm
-    if sys.hexversion < 0x3000000:
-        tm["wchar_t"] = _create_mapper(unicode)  # noqa: F821
-    else:
-        tm["wchar_t"] = str_tm
+    tm["wchar_t"] = str_tm
 
     # integer types
     int_tm = _create_mapper(int)
     for tp in ["int8_t", "uint8_t", "short", "unsigned short", "int"]:
         tm[tp] = int_tm
 
-    if sys.hexversion < 0x3000000:
-        long_tm = _create_mapper(long)  # noqa: F821
-    else:
-        long_tm = tm["int"]
+    long_tm = tm["int"]
     for tp in [
         "unsigned int",
         "long",

@@ -3,30 +3,25 @@
 import cppjit
 
 bck = cppjit._backend
+
+__all__ = [
+    "DataMember",
+    "Instance",
+    "Function",
+    "Method",
+    "Scope",
+    "InstanceArray",
+    "LowLevelView",
+    "Template",
+]
+
 Instance = bck.CPPInstance
-
-try:
-    import __pypy__  # noqa: F401
-
-    __all__ = ["Instance"]
-
-except ImportError:
-    __all__ = [
-        "DataMember",
-        "Instance",
-        "Function",
-        "MethodScope",  # noqa: F822
-        "InstanceArray",
-        "LowLevelView",
-        "Template",
-    ]
-
-    DataMember = bck.CPPDataMember
-    Function = bck.CPPOverload
-    Method = bck.CPPOverload
-    Scope = bck.CPPScope
-    InstanceArray = bck.InstanceArray
-    LowLevelView = bck.LowLevelView
-    Template = bck.TemplateProxy
+DataMember = bck.CPPDataMember
+Function = bck.CPPOverload
+Method = bck.CPPOverload
+Scope = bck.CPPScope
+InstanceArray = bck.InstanceArray
+LowLevelView = bck.LowLevelView
+Template = bck.TemplateProxy
 
 del bck

@@ -1563,43 +1563,17 @@ cpyrt::Utility::PyOperators::~PyOperators() {
 }
 
 //----------------------------------------------------------------------------
-PyObject* cpyrt::Utility::PyErr_Occurred_WithGIL() {
-  // Re-acquire the GIL before calling PyErr_Occurred() in case it has been
-  // released; note that the p2.2 code assumes that there are no callbacks in
-  // C++ to python (or at least none returning errors).
-  PythonGILRAII python_gil_raii;
-  PyObject* e = PyErr_Occurred();
-
-  return e;
-}
-
-//----------------------------------------------------------------------------
 cpyrt::Utility::PyError_t cpyrt::Utility::FetchPyError() {
   // create a PyError_t RAII object that will capture and store the exception
   // data
   cpyrt::Utility::PyError_t error{};
-#if PY_VERSION_HEX >= 0x030c0000
   error.fValue.reset(PyErr_GetRaisedException());
-#else
-  PyObject* pytype = nullptr;
-  PyObject* pyvalue = nullptr;
-  PyObject* pytrace = nullptr;
-  PyErr_Fetch(&pytype, &pyvalue, &pytrace);
-  error.fType.reset(pytype);
-  error.fValue.reset(pyvalue);
-  error.fTrace.reset(pytrace);
-#endif
   return error;
 }
 
 //----------------------------------------------------------------------------
 void cpyrt::Utility::RestorePyError(cpyrt::Utility::PyError_t& error) {
-#if PY_VERSION_HEX >= 0x030c0000
   PyErr_SetRaisedException(error.fValue.release());
-#else
-  PyErr_Restore(error.fType.release(), error.fValue.release(),
-                error.fTrace.release());
-#endif
 }
 
 //----------------------------------------------------------------------------
@@ -1650,11 +1624,7 @@ void cpyrt::Utility::SetDetailedException(std::vector<PyError_t>&& errors,
     // try to consolidate Python exceptions, otherwise select default
     PyObject* exc_type = nullptr;
     for (auto& e : errors) {
-#if PY_VERSION_HEX >= 0x030c0000
       PyObject* pytype = (PyObject*)Py_TYPE(e.fValue.get());
-#else
-      PyObject* pytype = e.fType.get();
-#endif
       if (!exc_type)
         exc_type = pytype;
       else if (exc_type != pytype) {

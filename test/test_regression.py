@@ -9,7 +9,6 @@ from support import (
     IS_MAC,
     IS_MAC_ARM,
     IS_WINDOWS,
-    ispypy,
 )
 
 
@@ -66,9 +65,6 @@ class TestREGRESSION:
     def test02_dir(self):
         """For the same reasons as test01_kdcraw, this used to crash."""
 
-        if ispypy:
-            skip("hangs (??) in pypy")
-
         import pydoc
 
         import cppjit
@@ -113,17 +109,12 @@ class TestREGRESSION:
         """Help on a generated pyfunc used to crash."""
 
         import pydoc
-        import sys
         import sysconfig as sc
 
         import cppjit
 
         cppjit.add_include_path(sc.get_config_var("INCLUDEPY"))
-        if sys.hexversion < 0x3000000:
-            cppjit.cppdef("#undef _POSIX_C_SOURCE")
-            cppjit.cppdef("#undef _XOPEN_SOURCE")
-        else:
-            cppjit.cppdef("#undef slots")  # potentially pulled in by Qt/xapian.h
+        cppjit.cppdef("#undef slots")  # potentially pulled in by Qt/xapian.h
 
         cppjit.cppdef("""#include "Python.h"
            long py2long(PyObject* obj) { return PyLong_AsLong(obj); }""")

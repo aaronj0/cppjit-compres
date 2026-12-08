@@ -325,14 +325,6 @@ bool interop::Compile(const std::string& code, bool silent) {
   return !Cpp::Declare(code.c_str(), silent);
 }
 
-std::string interop::ToString(TCppScope_t klass, TCppObject_t obj) {
-  std::lock_guard<std::recursive_mutex> Lock(InterOpMutex);
-  if (klass && obj && !Cpp::IsNamespace(klass))
-    return Cpp::ObjToString(Cpp::GetQualifiedCompleteName(klass).c_str(),
-                            obj.data);
-  return "";
-}
-
 // // name to opaque C++ scope representation
 // -----------------------------------
 std::string interop::ResolveName(const std::string& name) {
@@ -429,10 +421,6 @@ interop::TCppType_t interop::GetReferencedType(TCppType_t type, bool rvalue) {
 
 bool interop::IsRValueReferenceType(TCppType_t type) {
   return Cpp::GetValueKind(type) == Cpp::ValueKind::RValue;
-}
-
-bool interop::IsLValueReferenceType(TCppType_t type) {
-  return Cpp::GetValueKind(type) == Cpp::ValueKind::LValue;
 }
 
 bool interop::IsClassType(TCppType_t type) { return Cpp::IsRecordType(type); }
@@ -753,11 +741,6 @@ interop::TCppScope_t interop::GetFullScope(const std::string& name) {
   return interop::GetScope(name);
 }
 
-interop::TCppScope_t interop::GetTypeScope(TCppScope_t var) {
-  std::lock_guard<std::recursive_mutex> Lock(InterOpMutex);
-  return Cpp::GetScopeFromType(Cpp::GetVariableType(var));
-}
-
 interop::TCppScope_t interop::GetNamed(const std::string& name,
                                        TCppScope_t parent_scope) {
   std::lock_guard<std::recursive_mutex> Lock(InterOpMutex);
@@ -1054,19 +1037,6 @@ interop::TCppFuncAddr_t interop::GetFunctionAddress(TCppMethod_t method,
                                                     bool /*check_enabled*/) {
   std::lock_guard<std::recursive_mutex> Lock(InterOpMutex);
   return Cpp::GetFunctionAddress(method);
-}
-
-// handling of function argument buffer --------------------------------------
-void* interop::AllocateFunctionArgs(size_t nargs) {
-  return new Parameter[nargs];
-}
-
-void interop::DeallocateFunctionArgs(void* args) { delete[] (Parameter*)args; }
-
-size_t interop::GetFunctionArgSizeof() { return sizeof(Parameter); }
-
-size_t interop::GetFunctionArgTypeoffset() {
-  return offsetof(Parameter, fTypeCode);
 }
 
 // scope reflection information ----------------------------------------------
@@ -1368,34 +1338,6 @@ std::string interop::GetMethodArgDefault(TCppMethod_t method,
 interop::TCppIndex_t
 interop::CompareMethodArgType(TCppMethod_t /*method*/, TCppIndex_t /*iarg*/,
                               const std::string& /*req_type*/) {
-  // if (method) {
-  //     TFunction* f = m2f(method);
-  //     TMethodArg* arg = (TMethodArg
-  //     *)f->GetListOfMethodArgs()->At((int)iarg); void *argqtp =
-  //     gInterpreter->TypeInfo_QualTypePtr(arg->GetTypeInfo());
-
-  //     TypeInfo_t *reqti = gInterpreter->TypeInfo_Factory(req_type.c_str());
-  //     void *reqqtp = gInterpreter->TypeInfo_QualTypePtr(reqti);
-
-  //     if (ArgSimilarityScore(argqtp, reqqtp) < 10) {
-  //         return ArgSimilarityScore(argqtp, reqqtp);
-  //     }
-  //     else { // Match using underlying types
-  //         if(gInterpreter->IsPointerType(argqtp))
-  //             argqtp =
-  //             gInterpreter->TypeInfo_QualTypePtr(gInterpreter->GetPointerType(argqtp));
-
-  //         // Handles reference types and strips qualifiers
-  //         TypeInfo_t *arg_ul = gInterpreter->GetNonReferenceType(argqtp);
-  //         TypeInfo_t *req_ul = gInterpreter->GetNonReferenceType(reqqtp);
-  //         argqtp =
-  //         gInterpreter->TypeInfo_QualTypePtr(gInterpreter->GetUnqualifiedType(gInterpreter->TypeInfo_QualTypePtr(arg_ul)));
-  //         reqqtp =
-  //         gInterpreter->TypeInfo_QualTypePtr(gInterpreter->GetUnqualifiedType(gInterpreter->TypeInfo_QualTypePtr(req_ul)));
-
-  //         return ArgSimilarityScore(argqtp, reqqtp);
-  //     }
-  // }
   return 0; // Method is not valid
 }
 
@@ -1422,20 +1364,6 @@ std::string interop::GetMethodSignature(TCppMethod_t method,
   }
   sig << ")";
   return sig.str();
-}
-
-interop::TCppType_t interop::GetFnTypeFromStdFn(TCppType_t fn_type) {
-  fn_type = Cpp::IsReferenceType(fn_type) ? Cpp::GetNonReferenceType(fn_type)
-                                          : fn_type;
-  fn_type =
-      Cpp::IsPointerType(fn_type) ? Cpp::GetPointeeType(fn_type) : fn_type;
-  TCppScope_t scope = Cpp::GetScopeFromType(fn_type);
-  std::vector<Cpp::TemplateArgInfo> args;
-  Cpp::GetClassTemplateArgs(scope, args);
-  assert(args.size() == 1);
-  if (args.size() == 1)
-    return args[0].m_Type;
-  return nullptr;
 }
 
 void interop::GetFnTypeSig(TCppType_t fn_type,
@@ -1479,20 +1407,6 @@ bool interop::IsSameType(TCppType_t typ1, TCppType_t typ2) {
   return Cpp::IsSameType(typ1, typ2);
 }
 
-bool interop::IsFunctionType(TCppType_t typ) {
-  typ = Cpp::IsReferenceType(typ) ? Cpp::GetNonReferenceType(typ) : typ;
-  typ = Cpp::IsPointerType(typ) ? Cpp::GetPointeeType(typ) : typ;
-  return Cpp::IsFunctionProtoType(typ);
-}
-
-bool interop::IsSimilarFnTypes(TCppType_t typ1, TCppType_t typ2) {
-  typ1 = Cpp::IsReferenceType(typ1) ? Cpp::GetNonReferenceType(typ1) : typ1;
-  typ2 = Cpp::IsReferenceType(typ2) ? Cpp::GetNonReferenceType(typ2) : typ2;
-  typ1 = Cpp::IsPointerType(typ1) ? Cpp::GetPointeeType(typ1) : typ1;
-  typ2 = Cpp::IsPointerType(typ2) ? Cpp::GetPointeeType(typ2) : typ2;
-  return Cpp::IsSameType(typ1, typ2);
-}
-
 std::string interop::GetDoxygenComment(TCppScope_t scope, bool strip_markers) {
   std::lock_guard<std::recursive_mutex> Lock(InterOpMutex);
   return Cpp::GetDoxygenComment(scope, strip_markers);
@@ -1517,18 +1431,6 @@ interop::GetNumTemplatedMethods(TCppScope_t scope, bool /*accept_namespace*/) {
   std::vector<interop::TCppMethod_t> mc;
   Cpp::GetFunctionTemplatedDecls(scope, mc);
   return mc.size();
-}
-
-std::string interop::GetTemplatedMethodName(TCppScope_t scope,
-                                            TCppIndex_t imeth) {
-  std::lock_guard<std::recursive_mutex> Lock(InterOpMutex);
-  std::vector<interop::TCppMethod_t> mc;
-  Cpp::GetFunctionTemplatedDecls(scope, mc);
-
-  if (imeth < mc.size())
-    return Cpp::GetName(TCppScope_t(mc[imeth].data));
-
-  return "";
 }
 
 bool interop::ExistsMethodTemplate(TCppScope_t scope, const std::string& name) {
@@ -1819,10 +1721,6 @@ bool interop::IsPublicData(TCppScope_t datamem) {
 
 bool interop::IsProtectedData(TCppScope_t datamem) {
   return Cpp::IsProtectedVariable(datamem);
-}
-
-bool interop::IsPrivateData(TCppScope_t datamem) {
-  return Cpp::IsPrivateVariable(datamem);
 }
 
 bool interop::IsStaticDatamember(TCppScope_t var) {

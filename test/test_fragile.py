@@ -10,7 +10,6 @@ from support import (
     IS_MAC,
     IS_MAC_ARM,
     IS_WINDOWS,
-    ispypy,
     setup_make,
 )
 
@@ -796,9 +795,6 @@ class TestSIGNALS:
     @mark.xfail(run=False, reason="Crashes")
     def test01_abortive_signals(self):
         """Conversion from abortive signals to Python exceptions"""
-
-        if ispypy:
-            skip("signals not yet implemented")
 
         if IS_MAC_ARM:
             skip("JIT exceptions from signals not supported on Mac ARM")

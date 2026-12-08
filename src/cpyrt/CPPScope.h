@@ -5,23 +5,6 @@
 #include "cppjit_interop.h"
 #include <unordered_map>
 
-#if PY_MAJOR_VERSION == 2 && PY_MINOR_VERSION == 2
-
-// In p2.2, PyHeapTypeObject is not yet part of the interface
-#include "structmember.h"
-
-typedef struct {
-  PyTypeObject type;
-  PyNumberMethods as_number;
-  PySequenceMethods as_sequence;
-  PyMappingMethods as_mapping;
-  PyBufferProcs as_buffer;
-  PyObject *name, *slots;
-  PyMemberDef members[1];
-} PyHeapTypeObject;
-
-#endif
-
 // Standard
 #include <map>
 #include <vector>

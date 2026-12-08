@@ -24,20 +24,11 @@ using namespace cppjit;
 
 //- constructors/destructor --------------------------------------------------
 cppjit::cpyrt::PyException::PyException() {
-#ifdef WITH_THREAD
   PythonGILRAII python_gil_raii;
-#endif
 
-#if PY_VERSION_HEX >= 0x030c0000
   PyObject* pyvalue = PyErr_GetRaisedException();
   PyObject* pytype = pyvalue ? (PyObject*)Py_TYPE(pyvalue) : nullptr;
   PyObject* traceback = pyvalue ? PyException_GetTraceback(pyvalue) : nullptr;
-#else
-  PyObject *pytype = nullptr, *pyvalue = nullptr, *pytrace = nullptr;
-  PyErr_Fetch(&pytype, &pyvalue, &pytrace);
-  PyObject* traceback = pytrace; // to keep the original unchanged
-  Py_XINCREF(traceback);
-#endif
 
   if (pytype && pyvalue) {
     const char* tname = PyExceptionClass_Name(pytype);
@@ -95,11 +86,7 @@ cppjit::cpyrt::PyException::PyException() {
 
   Py_XDECREF(traceback);
 
-#if PY_VERSION_HEX >= 0x030c0000
   PyErr_SetRaisedException(pyvalue);
-#else
-  PyErr_Restore(pytype, pyvalue, pytrace);
-#endif
 
   if (fMsg.empty())
     fMsg = "python exception";
@@ -129,9 +116,7 @@ const char* cppjit::cpyrt::PyException::what() const noexcept {
 }
 
 void cppjit::cpyrt::PyException::clear() const noexcept {
-#ifdef WITH_THREAD
   PythonGILRAII python_gil_raii;
-#endif
   // clear Python error, to allow full error handling C++ side
   PyErr_Clear();
 }

@@ -254,18 +254,8 @@ void cpyrt::CPPMethod::SetPyError_(PyObject* msg) {
   //   error stack,
   //      extract its message and wrap it with C++ method docstring context.
 
-#if PY_VERSION_HEX >= 0x030c0000
   PyObject* evalue = PyErr_Occurred() ? PyErr_GetRaisedException() : nullptr;
   PyObject* etype = evalue ? (PyObject*)Py_TYPE(evalue) : nullptr;
-#else
-  PyObject* etype = nullptr;
-  PyObject* evalue = nullptr;
-  PyObject* etrace = nullptr;
-
-  if (PyErr_Occurred()) {
-    PyErr_Fetch(&etype, &evalue, &etrace);
-  }
-#endif
 
   const bool isCppExc =
       evalue && PyType_IsSubtype((PyTypeObject*)etype, &CPPExcInstance_Type);
@@ -276,19 +266,12 @@ void cpyrt::CPPMethod::SetPyError_(PyObject* msg) {
   // less informative.
   // Just restore and return.
   if (evalue && !isCppExc) {
-#if PY_VERSION_HEX >= 0x030c0000
     PyObject* tb = PyException_GetTraceback(evalue);
     if (tb) {
       Py_DECREF(tb);
       PyErr_SetRaisedException(evalue);
       return;
     }
-#else
-    if (etrace) {
-      PyErr_Restore(etype, evalue, etrace);
-      return;
-    }
-#endif
     // no traceback, extract its message and fall through
     PyObject* descr = PyObject_Str(evalue);
     if (descr) {
@@ -326,11 +309,7 @@ void cpyrt::CPPMethod::SetPyError_(PyObject* msg) {
       topMessage = PyUnicode_FromFormat("%s =>\n    %s: ", cdoc, cname);
     }
     // restore the updated error
-#if PY_VERSION_HEX >= 0x030c0000
     PyErr_SetRaisedException(evalue);
-#else
-    PyErr_Restore(etype, evalue, etrace);
-#endif
   }
 
   Py_XDECREF(pyname);

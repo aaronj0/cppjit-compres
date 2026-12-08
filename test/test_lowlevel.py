@@ -7,7 +7,6 @@ from support import (
     IS_MAC,
     IS_VALGRIND,
     IS_WINDOWS,
-    ispypy,
     setup_make,
 )
 
@@ -155,15 +154,14 @@ class TestLOWLEVEL:
         i = array("L", [0])
         ctd.set_ulong_r(i)
         assert i[0] == 6
-        if sys.hexversion >= 0x3000000:
-            i = array("q", [0])
-            ctd.set_llong_r(i)
-            assert i[0] == -7
-            i = array("Q", [0])
-            ctd.set_ullong_r(i)
-            assert i[0] == 8
+        i = array("q", [0])
+        ctd.set_llong_r(i)
+        assert i[0] == -7
+        i = array("Q", [0])
+        ctd.set_ullong_r(i)
+        assert i[0] == 8
 
-            # floating point types
+        # floating point types
         f = array("f", [0])
         ctd.set_float_r(f)
         assert f[0] == 5.0
@@ -435,9 +433,6 @@ class TestLOWLEVEL:
 
     def test07_ctypes_pointer_types(self):
         """Use ctypes for pass-by-ptr/ptr-ptr"""
-
-        if ispypy:
-            skip("memory corruption")
 
         # See:
         #  https://docs.python.org/2/library/ctypes.html#fundamental-data-types

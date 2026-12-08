@@ -1,5 +1,3 @@
-import sys
-
 import py
 from pytest import mark, raises, skip
 from support import (
@@ -9,7 +7,6 @@ from support import (
     IS_MAC_ARM,
     IS_VALGRIND,
     IS_WINDOWS,
-    ispypy,
     setup_make,
 )
 
@@ -457,9 +454,6 @@ namespace Namespace {
     )
     def test_exceptions(self):
         """Exception throwing and catching"""
-
-        if ispypy:
-            skip("throwing exceptions terminates the process")
 
         import cppjit
 
@@ -1101,10 +1095,7 @@ class TestADVERTISED:
         def factory(base_v, *derived_v):
             class _F(ns.Producer[type(base_v)]):
                 def __init__(self, base_v, *derived_v):
-                    if sys.hexversion < 0x3000000:
-                        super(type(self), self).__init__(base_v)
-                    else:
-                        super().__init__(base_v)
+                    super().__init__(base_v)
                     self._values = derived_v
 
                 def produce_imp(self):
@@ -1293,7 +1284,7 @@ class TestTALKEXAMPLES:
     def test_exceptions(self):
         """Exceptions example"""
 
-        if ispypy or IS_WINDOWS:
+        if IS_WINDOWS:
             skip("throwing exceptions from the JIT terminates the process")
 
         import cppjit
@@ -1342,7 +1333,4 @@ class TestTALKEXAMPLES:
         assert isinstance(exc_info.value, (UnicodeDecodeError, LookupError))
 
         assert CC.gbk_chinese() == "\u4e2d\u6587".encode("gbk")
-        if 0x3000000 <= sys.hexversion:
-            assert CC.utf8_chinese() == "\u4e2d\u6587"
-        else:
-            assert CC.utf8_chinese() == b"\xe4\xb8\xad\xe6\x96\x87"
+        assert CC.utf8_chinese() == "\u4e2d\u6587"

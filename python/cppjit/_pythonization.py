@@ -103,14 +103,6 @@ def rename_attribute(match_class, orig_attribute, new_attribute, keep_orig=False
     return attribute_pythonizor(match_class, orig_attribute, new_attribute, keep_orig)
 
 
-# def rename_attribute(match_class, orig_attribute, new_attribute, keep_orig=False):
-#     class method_pythonizor:
-#         def __init__(self, match_class, orig_attribute, new_attribute, keep_orig):
-#             self.match_class = re.compile(match_class)
-#             self.match_attr = re.compile(orig_attribute)
-#             self.new_attr = new_attribute
-#             self.keep_orig = keep_orig
-
 #         def __call__(self, obj, name):
 #             import sys
 #             if not self.match_class.match(name):

@@ -18,10 +18,10 @@ set(CPPINTEROP_SOURCE_DIR "" CACHE PATH
 # The full Development component requires libpython, which manylinux
 # images do not ship and extension modules do not need.
 set(Python_FIND_VIRTUALENV ONLY)
-find_package(Python COMPONENTS Interpreter Development.Module)
+find_package(Python 3.12 COMPONENTS Interpreter Development.Module)
 if(NOT Python_FOUND)
     set(Python_FIND_VIRTUALENV STANDARD)
-    find_package(Python COMPONENTS Interpreter Development.Module)
+    find_package(Python 3.12 COMPONENTS Interpreter Development.Module)
 endif()
 if(NOT Python_Development.Module_FOUND)
     message(FATAL_ERROR "Python development headers not found")

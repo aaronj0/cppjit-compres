@@ -25,10 +25,6 @@ template <typename T> inline bool CPPExcInstance_Check(T* object) {
   return object && PyObject_TypeCheck(object, &CPPExcInstance_Type);
 }
 
-template <typename T> inline bool CPPExcInstance_CheckExact(T* object) {
-  return object && Py_TYPE(object) == &CPPExcInstance_Type;
-}
-
 } // namespace cppjit::cpyrt
 
 #endif // !CPYRT_CPPEXCINSTANCE_H

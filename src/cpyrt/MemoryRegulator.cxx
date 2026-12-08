@@ -65,19 +65,9 @@ struct Initcpyrt_NoneType_t {
   static PyObject* RichCompare(PyObject*, PyObject* other, int opid) {
     return PyObject_RichCompare(other, Py_None, opid);
   }
-
-  static int Compare(PyObject*, PyObject* other) {
-    // TODO the following isn't correct as it doesn't order, but will do for now
-    // ...
-    return !PyObject_RichCompareBool(other, Py_None, Py_EQ);
-  }
 };
 
 } // unnamed namespace
-
-// Memory regulation hooks
-cpyrt::MemHook_t cpyrt::MemoryRegulator::registerHook = nullptr;
-cpyrt::MemHook_t cpyrt::MemoryRegulator::unregisterHook = nullptr;
 
 //- ctor/dtor ----------------------------------------------------------------
 cpyrt::MemoryRegulator::MemoryRegulator() {
@@ -86,92 +76,11 @@ cpyrt::MemoryRegulator::MemoryRegulator() {
 }
 
 //- public members -----------------------------------------------------------
-bool cpyrt::MemoryRegulator::RecursiveRemove(interop::TCppObject_t cppobj,
-                                             interop::TCppScope_t klass) {
-  // if registered by the framework, called whenever a cppobj gets destroyed
-  if (!cppobj)
-    return false;
-
-  PyObject* pyscope = GetScopeProxy(klass);
-  if (!CPPScope_Check(pyscope)) {
-    Py_XDECREF(pyscope);
-    return false;
-  }
-
-  CppToPyMap_t* cppobjs = ((CPPClass*)pyscope)->fImp.fCppObjects;
-  if (!cppobjs) { // table may have been deleted on shutdown
-    Py_DECREF(pyscope);
-    return false;
-  }
-
-  // see whether we're tracking this object
-  CppToPyMap_t::iterator ppo = cppobjs->find(cppobj);
-
-  if (ppo != cppobjs->end()) {
-    // get the tracked object
-    CPPInstance* pyobj = (CPPInstance*)ppo->second;
-
-    // erase the object from tracking
-    pyobj->fFlags &= ~CPPInstance::kIsRegulated;
-    cppobjs->erase(ppo);
-
-    // nullify the object
-    if (!cpyrt_NoneType.tp_traverse) {
-      // take a reference as we're copying its function pointers
-      Py_INCREF(Py_TYPE(pyobj));
-
-      // all object that arrive here are expected to be of the same type
-      // ("instance")
-      cpyrt_NoneType.tp_traverse = Py_TYPE(pyobj)->tp_traverse;
-      cpyrt_NoneType.tp_clear = Py_TYPE(pyobj)->tp_clear;
-      cpyrt_NoneType.tp_free = Py_TYPE(pyobj)->tp_free;
-      cpyrt_NoneType.tp_flags |= Py_TYPE(pyobj)->tp_flags;
-    } else if (cpyrt_NoneType.tp_traverse != Py_TYPE(pyobj)->tp_traverse) {
-      // TODO: SystemError?
-      std::cerr << "in cpyrt::MemoryRegulater, unexpected object of type: "
-                << Py_TYPE(pyobj)->tp_name << std::endl;
-
-      // drop object and leave before too much damage is done
-      Py_DECREF(pyscope);
-      return false;
-    }
-
-    // notify any other weak referents by playing dead
-    Py_ssize_t refcnt = Py_REFCNT((PyObject*)pyobj);
-    Py_SET_REFCNT((PyObject*)pyobj, 0);
-    PyObject_ClearWeakRefs((PyObject*)pyobj);
-    Py_SET_REFCNT((PyObject*)pyobj, refcnt);
-
-    // cleanup object internals
-    pyobj->CppOwns();         // held object is out of scope now anyway
-    op_dealloc_nofree(pyobj); // normal object cleanup, while keeping memory
-
-    // reset type object
-    Py_INCREF((PyObject*)(void*)&cpyrt_NoneType);
-    Py_DECREF(Py_TYPE(pyobj));
-    ((PyObject*)pyobj)->ob_type = &cpyrt_NoneType;
-
-    Py_DECREF(pyscope);
-    return true;
-  }
-
-  // unregulated cppobj
-  Py_DECREF(pyscope);
-  return false;
-}
-
-//-----------------------------------------------------------------------------
 bool cpyrt::MemoryRegulator::RegisterPyObject(CPPInstance* pyobj,
                                               interop::TCppObject_t cppobj) {
   // start tracking <cppobj> proxied by <pyobj>
   if (!(pyobj && cppobj))
     return false;
-
-  if (registerHook) {
-    auto res = registerHook(cppobj, pyobj->ObjectIsA(false));
-    if (!res.second)
-      return res.first;
-  }
 
   CppToPyMap_t* cppobjs = ((CPPClass*)Py_TYPE(pyobj))->fImp.fCppObjects;
   if (!cppobjs)
@@ -201,12 +110,6 @@ bool cpyrt::MemoryRegulator::UnregisterPyObject(CPPInstance* pyobj,
       pyobj->IsSmart() ? pyobj->GetObjectRaw() : pyobj->GetObject();
   if (!cppobj)
     return false;
-
-  if (unregisterHook) {
-    auto res = unregisterHook(cppobj, ((CPPClass*)pyclass)->fCppType);
-    if (!res.second)
-      return res.first;
-  }
 
   CppToPyMap_t* cppobjs = ((CPPClass*)pyclass)->fImp.fCppObjects;
   if (!cppobjs)
@@ -240,17 +143,4 @@ PyObject* cpyrt::MemoryRegulator::RetrievePyObject(interop::TCppObject_t cppobj,
   }
 
   return nullptr;
-}
-
-//-----------------------------------------------------------------------------
-void cpyrt::MemoryRegulator::SetRegisterHook(MemHook_t h) {
-  // Set custom register hook; called when a regulated object is to be tracked
-  registerHook = h;
-}
-
-//-----------------------------------------------------------------------------
-void cpyrt::MemoryRegulator::SetUnregisterHook(MemHook_t h) {
-  // Set custom unregister hook; called when a regulated object is to be
-  // untracked
-  unregisterHook = h;
 }

@@ -51,31 +51,7 @@ static inline const char* cpyrt_PyText_AsStringAndSize(PyObject* pystr,
   return cstr;
 }
 
-#ifdef R__MACOSX
-#if SIZEOF_SIZE_T == SIZEOF_INT
-#if defined(MAC_OS_X_VERSION_10_4)
-#define PY_SSIZE_T_FORMAT "%ld"
-#else
-#define PY_SSIZE_T_FORMAT "%d"
-#endif
-#elif SIZEOF_SIZE_T == SIZEOF_LONG
-#define PY_SSIZE_T_FORMAT "%ld"
-#endif
-#else
 #define PY_SSIZE_T_FORMAT "%zd"
-#endif
-
-#ifndef Py_RETURN_NONE
-#define Py_RETURN_NONE return Py_INCREF(Py_None), Py_None
-#endif
-
-#ifndef Py_RETURN_TRUE
-#define Py_RETURN_TRUE return Py_INCREF(Py_True), Py_True
-#endif
-
-#ifndef Py_RETURN_FALSE
-#define Py_RETURN_FALSE return Py_INCREF(Py_False), Py_False
-#endif
 
 // vector call support
 typedef PyObject* const* cpyrt_PyArgs_t;
@@ -103,10 +79,6 @@ inline PyObject* cpyrt_tp_call(PyObject* cb, cpyrt_PyArgs_t args, size_t nargsf,
   vectorcallfunc func = *(vectorcallfunc*)(((char*)cb) + offset);
   return func(cb, args, nargsf, kwds);
 }
-
-#ifndef Py_TPFLAGS_HAVE_VECTORCALL
-#define Py_TPFLAGS_HAVE_VECTORCALL _Py_TPFLAGS_HAVE_VECTORCALL
-#endif
 
 // weakref forced strong reference
 #if PY_VERSION_HEX < 0x30d0000
@@ -138,11 +110,7 @@ static inline PyObject* cpyrt_GetWeakRef(PyObject* ref) {
 // To support a future Python version, add one block below and one line to
 // CPYRT_PYTYPE_TAIL.
 
-#if PY_VERSION_HEX >= 0x030c0000
 #define CPYRT_TP_WATCHED , 0 /* tp_watched      (>= 3.12) */
-#else
-#define CPYRT_TP_WATCHED
-#endif
 
 #if PY_VERSION_HEX >= 0x030d0000
 #define CPYRT_TP_VERSIONS_USED , 0 /* tp_versions_used(>= 3.13) */

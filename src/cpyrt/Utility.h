@@ -114,18 +114,11 @@ struct PyOperators {
 std::string ClassName(PyObject* pyobj);
 bool IsSTLIterator(const std::string& classname);
 
-// for threading: save call to PyErr_Occurred()
-PyObject* PyErr_Occurred_WithGIL();
-
 // helpers for collecting/maintaining python exception data
 struct PyError_t {
   struct PyObjectDeleter {
     void operator()(PyObject* obj) { Py_XDECREF(obj); }
   };
-#if PY_VERSION_HEX < 0x030c0000
-  std::unique_ptr<PyObject, PyObjectDeleter> fType;
-  std::unique_ptr<PyObject, PyObjectDeleter> fTrace;
-#endif
   std::unique_ptr<PyObject, PyObjectDeleter> fValue;
   bool fIsCpp = false;
 };
