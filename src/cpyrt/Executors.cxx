@@ -33,7 +33,6 @@ extern std::set<std::string> gIteratorTypes;
 //- helpers ------------------------------------------------------------------
 namespace {
 
-#ifdef WITH_THREAD
 class GILControl {
 public:
   GILControl() : fSave(PyEval_SaveThread()) {}
@@ -42,11 +41,9 @@ public:
 private:
   PyThreadState* fSave;
 };
-#endif
 
 } // unnamed namespace
 
-#ifdef WITH_THREAD
 #define CPPJIT_IMPL_GILCALL(rtype, tcode)                                      \
   static inline rtype GILCall##tcode(interop::TCppMethod_t method,             \
                                      interop::TCppObject_t self,               \
@@ -58,15 +55,6 @@ private:
     return interop::Call##tcode(method, self, ctxt->GetEncodedSize(),          \
                                 ctxt->GetArgs());                              \
   }
-#else
-#define CPPJIT_IMPL_GILCALL(rtype, tcode)                                      \
-  static inline rtype GILCall##tcode(interop::TCppMethod_t method,             \
-                                     interop::TCppObject_t self,               \
-                                     cpyrt::CallContext* ctxt) {               \
-    return interop::Call##tcode(method, self, ctxt->GetEncodedSize(),          \
-                                ctxt->GetArgs());                              \
-  }
-#endif
 
 // clang-format off
 CPPJIT_IMPL_GILCALL(void,           V)
@@ -87,31 +75,23 @@ static inline interop::TCppObject_t GILCallO(interop::TCppMethod_t method,
                                              cpyrt::CallContext* ctxt,
                                              interop::TCppScope_t klass) {
   interop::TCppType_t klass_ty = interop::GetTypeFromScope(klass);
-#ifdef WITH_THREAD
   if (!ReleasesGIL(ctxt))
-#endif
     return interop::CallO(method, self, ctxt->GetEncodedSize(), ctxt->GetArgs(),
                           klass_ty);
-#ifdef WITH_THREAD
   GILControl gc{};
   return interop::CallO(method, self, ctxt->GetEncodedSize(), ctxt->GetArgs(),
                         klass_ty);
-#endif
 }
 
 static inline interop::TCppObject_t
 GILCallConstructor(interop::TCppMethod_t method, interop::TCppScope_t klass,
                    cpyrt::CallContext* ctxt) {
-#ifdef WITH_THREAD
   if (!ReleasesGIL(ctxt))
-#endif
     return interop::CallConstructor(method, klass, ctxt->GetEncodedSize(),
                                     ctxt->GetArgs());
-#ifdef WITH_THREAD
   GILControl gc{};
   return interop::CallConstructor(method, klass, ctxt->GetEncodedSize(),
                                   ctxt->GetArgs());
-#endif
 }
 
 static inline PyObject* cpyrt_PyText_FromLong(long cl) {

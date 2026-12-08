@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 import os
 import shutil
 import subprocess
@@ -58,14 +56,9 @@ def setup_make(targetname, optional=False):
         raise OSError("'make' failed:\n%s" % (stdout,))
 
 
-if sys.hexversion >= 0x3000000:
-    pylong = int
-    pyunicode = str
-    maxvalue = sys.maxsize
-else:
-    pylong = long  # noqa: F821
-    pyunicode = unicode  # noqa: F821
-    maxvalue = sys.maxint
+pylong = int
+pyunicode = str
+maxvalue = sys.maxsize
 
 IS_WINDOWS = 0
 if "win32" in sys.platform:
@@ -93,7 +86,6 @@ IS_MAC = IS_MAC_ARM or IS_MAC_X86
 
 IS_LINUX = 0
 IS_LINUX_ARM = 0
-IS_LINUX_X86 = 0
 if "linux" in sys.platform:
     IS_LINUX = 1
     import platform
@@ -101,15 +93,6 @@ if "linux" in sys.platform:
     if "aarch64" in platform.machine():
         IS_LINUX_ARM = 64
         os.environ["CPPJIT_UNCAUGHT_QUIET"] = "1"
-    else:
-        IS_LINUX_X86 = 1
-
-try:
-    import __pypy__  # noqa: F401
-
-    ispypy = True
-except ImportError:
-    ispypy = False
 
 import cppjit  # noqa: E402
 
@@ -119,14 +102,6 @@ IS_CLANG_REPL = (
                                            #else
                                            false
                                            #endif\n""")
-    == 1
-)
-IS_CLANG_DEBUG = (
-    cppjit.evaluate("""#ifdef NDEBUG
-                                            false
-                                            #else
-                                            true
-                                            #endif\n""")
     == 1
 )
 IS_CLING = not IS_CLANG_REPL

@@ -119,10 +119,7 @@ class Template(object):  # expected/used by ProxyWrappers.cxx in cpyrt
 
             if args0 and isinstance(args0, dict):
                 if self.__name__ in self.stl_mapping_types:
-                    try:
-                        pair = args0.items().__iter__().__next__()
-                    except AttributeError:
-                        pair = args0.items()[0]
+                    pair = next(iter(args0.items()))
                     t1 = type(pair[0])
                     if t1 is float:
                         t1 = "double"
@@ -195,7 +192,6 @@ default = _backend.default
 
 
 def load_reflection_info(name):
-    #    with _stderr_capture() as err:
     # FIXME: Remove the .so and add logic in libcppinterop
     name = name + ".so"
     result = Cpp.LoadLibrary(name, True)
@@ -215,16 +211,4 @@ def _begin_capture_stderr():
 
 def _end_capture_stderr():
     err = _backend._end_capture_stderr()
-    if err:
-        try:
-            return "\n%s" % err
-        except UnicodeDecodeError as e:
-            original_error = e
-        try:
-            return "\n%s" % err.decode("gbk")  # not guaranteed, but common
-        except UnicodeDecodeError:
-            pass
-        return "C++ issued an error message that could not be decoded (%s)" % str(
-            original_error
-        )
-    return ""
+    return "\n%s" % err if err else ""

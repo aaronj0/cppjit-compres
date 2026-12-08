@@ -17,24 +17,8 @@ struct typedefpointertoclassobject {
 
 extern PyTypeObject TypedefPointerToClass_Type;
 
-template <typename T> inline bool TypedefPointerToClass_Check(T* object) {
-  return object && PyObject_TypeCheck(object, &TypedefPointerToClass_Type);
-}
-
-template <typename T> inline bool TypedefPointerToClass_CheckExact(T* object) {
-  return object && Py_TYPE(object) == &TypedefPointerToClass_Type;
-}
-
 //- custom instance method object type and type verification -----------------
 extern PyTypeObject CustomInstanceMethod_Type;
-
-template <typename T> inline bool CustomInstanceMethod_Check(T* object) {
-  return object && PyObject_TypeCheck(object, &CustomInstanceMethod_Type);
-}
-
-template <typename T> inline bool CustomInstanceMethod_CheckExact(T* object) {
-  return object && Py_TYPE(object) == &CustomInstanceMethod_Type;
-}
 
 PyObject* CustomInstanceMethod_New(PyObject* func, PyObject* self,
                                    PyObject* pyclass);

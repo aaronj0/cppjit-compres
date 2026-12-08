@@ -1563,17 +1563,6 @@ cpyrt::Utility::PyOperators::~PyOperators() {
 }
 
 //----------------------------------------------------------------------------
-PyObject* cpyrt::Utility::PyErr_Occurred_WithGIL() {
-  // Re-acquire the GIL before calling PyErr_Occurred() in case it has been
-  // released; note that the p2.2 code assumes that there are no callbacks in
-  // C++ to python (or at least none returning errors).
-  PythonGILRAII python_gil_raii;
-  PyObject* e = PyErr_Occurred();
-
-  return e;
-}
-
-//----------------------------------------------------------------------------
 cpyrt::Utility::PyError_t cpyrt::Utility::FetchPyError() {
   // create a PyError_t RAII object that will capture and store the exception
   // data

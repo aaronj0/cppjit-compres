@@ -24,9 +24,7 @@ using namespace cppjit;
 
 //- constructors/destructor --------------------------------------------------
 cppjit::cpyrt::PyException::PyException() {
-#ifdef WITH_THREAD
   PythonGILRAII python_gil_raii;
-#endif
 
 #if PY_VERSION_HEX >= 0x030c0000
   PyObject* pyvalue = PyErr_GetRaisedException();
@@ -129,9 +127,7 @@ const char* cppjit::cpyrt::PyException::what() const noexcept {
 }
 
 void cppjit::cpyrt::PyException::clear() const noexcept {
-#ifdef WITH_THREAD
   PythonGILRAII python_gil_raii;
-#endif
   // clear Python error, to allow full error handling C++ side
   PyErr_Clear();
 }

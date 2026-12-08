@@ -50,8 +50,6 @@ typedef Cpp::DeallocType DeallocType;
 // direct interpreter access -------------------------------------------------
 RPY_EXPORTED
 bool Compile(const std::string& code, bool silent = false);
-RPY_EXPORTED
-std::string ToString(TCppScope_t klass, TCppObject_t obj);
 
 // name to opaque C++ scope representation -----------------------------------
 RPY_EXPORTED
@@ -70,8 +68,6 @@ RPY_EXPORTED
 TCppType_t GetReferencedType(TCppType_t type, bool rvalue = false);
 RPY_EXPORTED
 std::string ResolveEnum(TCppScope_t enum_scope);
-RPY_EXPORTED
-bool IsLValueReferenceType(TCppType_t type);
 RPY_EXPORTED
 bool IsRValueReferenceType(TCppType_t type);
 RPY_EXPORTED
@@ -97,8 +93,6 @@ RPY_EXPORTED
 TCppScope_t GetUnderlyingScope(TCppScope_t scope);
 RPY_EXPORTED
 TCppScope_t GetFullScope(const std::string& scope_name);
-RPY_EXPORTED
-TCppScope_t GetTypeScope(TCppScope_t klass);
 RPY_EXPORTED
 TCppScope_t GetNamed(const std::string& scope_name,
                      TCppScope_t parent_scope = TCppScope_t{});
@@ -178,16 +172,6 @@ TCppObject_t CallO(TCppMethod_t method, TCppObject_t self, size_t nargs,
 RPY_EXPORTED
 TCppFuncAddr_t GetFunctionAddress(TCppMethod_t method,
                                   bool check_enabled = true);
-
-// handling of function argument buffer --------------------------------------
-RPY_EXPORTED
-void* AllocateFunctionArgs(size_t nargs);
-RPY_EXPORTED
-void DeallocateFunctionArgs(void* args);
-RPY_EXPORTED
-size_t GetFunctionArgSizeof();
-RPY_EXPORTED
-size_t GetFunctionArgTypeoffset();
 
 // scope reflection information ----------------------------------------------
 RPY_EXPORTED
@@ -320,8 +304,6 @@ RPY_EXPORTED
 TCppIndex_t GetNumTemplatedMethods(TCppScope_t scope,
                                    bool accept_namespace = false);
 RPY_EXPORTED
-std::string GetTemplatedMethodName(TCppScope_t scope, TCppIndex_t imeth);
-RPY_EXPORTED
 bool ExistsMethodTemplate(TCppScope_t scope, const std::string& name);
 RPY_EXPORTED
 bool IsTemplatedMethod(TCppMethod_t method);
@@ -381,8 +363,6 @@ RPY_EXPORTED
 bool IsPublicData(TCppScope_t var);
 RPY_EXPORTED
 bool IsProtectedData(TCppScope_t var);
-RPY_EXPORTED
-bool IsPrivateData(TCppScope_t var);
 RPY_EXPORTED
 bool IsStaticDatamember(TCppScope_t var);
 RPY_EXPORTED
