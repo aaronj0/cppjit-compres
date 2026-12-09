@@ -946,8 +946,6 @@ static PyMethodDef gcpyrtMethods[] = {
      "cppjit internal function"},
     {"MakeCppTemplateClass", (PyCFunction)MakeCppTemplateClass, METH_VARARGS,
      "cppjit internal function"},
-    {"_DestroyPyStrings", (PyCFunction)cpyrt::DestroyPyStrings, METH_NOARGS,
-     "cppjit internal function"},
     {"addressof", (PyCFunction)addressof, METH_VARARGS | METH_KEYWORDS,
      "Retrieve address of proxied object or field as a value."},
     {"as_cobject", (PyCFunction)AsCObject, METH_VARARGS | METH_KEYWORDS,
@@ -996,22 +994,6 @@ static PyMethodDef gcpyrtMethods[] = {
     {"_end_capture_stderr", (PyCFunction)EndCaptureStderr, METH_NOARGS,
      "End capturing stderr and returns the captured buffer."},
     {nullptr, nullptr, 0, nullptr}};
-
-struct module_state {
-  PyObject* error;
-};
-
-#define GETSTATE(m) ((struct module_state*)PyModule_GetState(m))
-
-static int cpycppjitmodule_traverse(PyObject* m, visitproc visit, void* arg) {
-  Py_VISIT(GETSTATE(m)->error);
-  return 0;
-}
-
-static int cpycppjitmodule_clear(PyObject* m) {
-  Py_CLEAR(GETSTATE(m)->error);
-  return 0;
-}
 
 namespace cppjit::cpyrt {
 
@@ -1123,7 +1105,7 @@ static int Exec(PyObject* module) {
 // Multi-phase initialization, so that the module can declare that it doesn't
 // need the GIL and importing it doesn't re-enable it on free-threaded Python.
 // There is no Py_mod_create slot: Python then creates a plain module object
-// from moduledef (including its module_state), and Exec fills it in.
+// from moduledef, and Exec fills it in.
 static PyModuleDef_Slot gcpyrtSlots[] = {
     {Py_mod_exec, (void*)cppjit::cpyrt::Exec},
 #ifdef Py_GIL_DISABLED
@@ -1132,9 +1114,8 @@ static PyModuleDef_Slot gcpyrtSlots[] = {
     {0, nullptr}};
 
 static struct PyModuleDef moduledef = {
-    PyModuleDef_HEAD_INIT,       "libcppjit",           nullptr,
-    sizeof(struct module_state), gcpyrtMethods,         gcpyrtSlots,
-    cpycppjitmodule_traverse,    cpycppjitmodule_clear, nullptr};
+    PyModuleDef_HEAD_INIT, "libcppjit", nullptr, 0,      gcpyrtMethods,
+    gcpyrtSlots,           nullptr,     nullptr, nullptr};
 
 //----------------------------------------------------------------------------
 // Module entry point; must be the unmangled, exported PyInit_<name> symbol.

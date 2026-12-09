@@ -10,14 +10,12 @@ namespace cppjit::cpyrt {
 #define CPYRT_PYSTRINGS(X)                                                     \
   X(gAssign, "__assign__")                                                     \
   X(gBases, "__bases__")                                                       \
-  X(gBase, "__base__")                                                         \
   X(gContains, "contains")                                                     \
   X(gCopy, "copy")                                                             \
   X(gCppBool, "__cpp_bool__")                                                  \
   X(gCppName, "__cpp_name__")                                                  \
   X(gAnnotations, "__annotations__")                                           \
   X(gCastCpp, "__cast_cpp__")                                                  \
-  X(gCType, "__ctype__")                                                       \
   X(gDeref, "__deref__")                                                       \
   X(gPreInc, "__preinc__")                                                     \
   X(gPostInc, "__postinc__")                                                   \
@@ -30,11 +28,9 @@ namespace cppjit::cpyrt {
   X(gGetNoCheck, "_getitem__unchecked")                                        \
   X(gSetItem, "__setitem__")                                                   \
   X(gInit, "__init__")                                                         \
-  X(gIter, "__iter__")                                                         \
   X(gLen, "__len__")                                                           \
   X(gLifeLine, "__lifeline")                                                   \
   X(gModule, "__module__")                                                     \
-  X(gMRO, "__mro__")                                                           \
   X(gName, "__name__")                                                         \
   X(gNe, "__ne__")                                                             \
   X(gRepr, "__repr__")                                                         \
@@ -47,22 +43,15 @@ namespace cppjit::cpyrt {
   X(gUnderlying, "__underlying")                                               \
   X(gRealInit, "__real_init")                                                  \
                                                                                \
-  X(gAdd, "__add__")                                                           \
-  X(gSub, "__sub__")                                                           \
-  X(gMul, "__mul__")                                                           \
-  X(gDiv, "__truediv__")                                                       \
-                                                                               \
   X(gLShift, "__lshift__")                                                     \
   X(gLShiftC, "__lshiftc__")                                                   \
                                                                                \
-  X(gAt, "at")                                                                 \
   X(gBegin, "begin")                                                           \
   X(gEnd, "end")                                                               \
   X(gFirst, "first")                                                           \
   X(gSecond, "second")                                                         \
   X(gSize, "size")                                                             \
   X(gTemplate, "Template")                                                     \
-  X(gVectorAt, "_vector__at")                                                  \
   X(gInsert, "insert")                                                         \
   X(gValueType, "value_type")                                                  \
   X(gValueTypePtr, "_value_type")                                              \
@@ -95,7 +84,6 @@ CPYRT_PYSTRINGS(CPYRT_DECLARE_PYSTRING)
 } // namespace PyStrings
 
 bool CreatePyStrings();
-PyObject* DestroyPyStrings();
 
 } // namespace cppjit::cpyrt
 

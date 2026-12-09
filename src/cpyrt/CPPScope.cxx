@@ -631,7 +631,7 @@ static PyObject* meta_dir(CPPScope* klass) {
     return nullptr;
   }
 
-  PyObject* dirlist = _generic_dir((PyObject*)klass);
+  PyObject* dirlist = _specialized_dir_type((PyObject*)klass);
   if (!(klass->fFlags & CPPScope::kIsNamespace))
     return dirlist;
 
