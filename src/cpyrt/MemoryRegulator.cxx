@@ -10,61 +10,6 @@ using namespace cppjit;
 // Standard
 #include <assert.h>
 #include <iostream>
-#include <string.h>
-
-//= pseudo-None type for masking out objects on the python side ===============
-static PyTypeObject cpyrt_NoneType;
-
-//-----------------------------------------------------------------------------
-static Py_ssize_t AlwaysNullLength(PyObject*) { return 0; }
-
-//-----------------------------------------------------------------------------
-static PyMappingMethods cpyrt_NoneType_mapping = {
-    AlwaysNullLength, (binaryfunc)0, (objobjargproc)0};
-
-//-----------------------------------------------------------------------------
-namespace {
-
-struct Initcpyrt_NoneType_t {
-  Initcpyrt_NoneType_t() {
-    // create a cpyrt NoneType (for references that went dodo) from NoneType
-    memset(&cpyrt_NoneType, 0, sizeof(cpyrt_NoneType));
-
-    ((PyObject&)cpyrt_NoneType).ob_type = &PyType_Type;
-    Py_SET_REFCNT((PyObject*)&cpyrt_NoneType, 1);
-    ((PyVarObject&)cpyrt_NoneType).ob_size = 0;
-
-    cpyrt_NoneType.tp_name = const_cast<char*>("cpyrt_NoneType");
-    cpyrt_NoneType.tp_flags = 0;
-
-    cpyrt_NoneType.tp_traverse = (traverseproc)0;
-    cpyrt_NoneType.tp_clear = (inquiry)0;
-    cpyrt_NoneType.tp_dealloc = (destructor)&Initcpyrt_NoneType_t::DeAlloc;
-    cpyrt_NoneType.tp_repr = Py_TYPE(Py_None)->tp_repr;
-    cpyrt_NoneType.tp_richcompare =
-        (richcmpfunc)&Initcpyrt_NoneType_t::RichCompare;
-    cpyrt_NoneType.tp_hash = (hashfunc)&Initcpyrt_NoneType_t::PtrHash;
-
-    cpyrt_NoneType.tp_as_mapping = &cpyrt_NoneType_mapping;
-
-    PyType_Ready(&cpyrt_NoneType);
-  }
-
-  static void DeAlloc(PyObject* pyobj) { Py_TYPE(pyobj)->tp_free(pyobj); }
-  static int PtrHash(PyObject* pyobj) { return (int)ptrdiff_t(pyobj); }
-
-  static PyObject* RichCompare(PyObject*, PyObject* other, int opid) {
-    return PyObject_RichCompare(other, Py_None, opid);
-  }
-};
-
-} // unnamed namespace
-
-//- ctor/dtor ----------------------------------------------------------------
-cpyrt::MemoryRegulator::MemoryRegulator() {
-  // setup NoneType for referencing and create weakref cache
-  static Initcpyrt_NoneType_t initcpyrt_NoneType;
-}
 
 //- public members -----------------------------------------------------------
 bool cpyrt::MemoryRegulator::RegisterPyObject(CPPInstance* pyobj,
