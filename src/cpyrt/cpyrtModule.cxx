@@ -11,7 +11,6 @@ using namespace cppjit;
 #include "Converters.h"
 #include "CustomPyTypes.h"
 #include "LowLevelViews.h"
-#include "MemoryRegulator.h"
 #include "ProxyWrappers.h"
 #include "PyStrings.h"
 #include "TemplateProxy.h"
@@ -1064,9 +1063,6 @@ static int Exec(PyObject* module) {
   PyModule_AddObject(gThisModule, "AbortSignal", gAbrtException);
 
   // gbl namespace is injected in cppjit.py
-
-  // create the memory regulator
-  static MemoryRegulator s_memory_regulator;
 
   Py_INCREF(gThisModule);
   return 0;

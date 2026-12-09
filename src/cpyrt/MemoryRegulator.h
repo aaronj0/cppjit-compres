@@ -10,8 +10,6 @@ class CPPInstance;
 
 class MemoryRegulator {
 public:
-  MemoryRegulator();
-
   // called when a new python proxy object is created
   static bool RegisterPyObject(CPPInstance* pyobj,
                                interop::TCppObject_t cppobj);
