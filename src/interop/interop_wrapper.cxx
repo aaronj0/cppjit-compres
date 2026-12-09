@@ -1,3 +1,9 @@
+// CppInterOp's inline JitCall asserts call JitCall::AreArgumentsValid, which
+// the dispatch table does not provide. Keep them compiled out in every build.
+#ifndef NDEBUG
+#define NDEBUG
+#endif
+
 #include "precommondefs.h" // This defines several system feature macros and should be included before any system header.
 
 // Bindings
