@@ -724,8 +724,7 @@ PyObject* cpyrt::CPPMethod::GetScopeProxy() {
 //----------------------------------------------------------------------------
 interop::TCppFuncAddr_t cpyrt::CPPMethod::GetFunctionAddress() {
   // Return the C++ pointer of this function
-  return interop::GetFunctionAddress(fMethod,
-                                     false /* don't check fast path envar */);
+  return interop::GetFunctionAddress(fMethod);
 }
 
 //----------------------------------------------------------------------------

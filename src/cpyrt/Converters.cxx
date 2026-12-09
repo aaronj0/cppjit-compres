@@ -2858,7 +2858,7 @@ static void* PyFunction_AsCPointer(PyObject* pyobject,
     interop::TCppMethod_t cppmeth =
         interop::GetMethodTemplate(scope, fullname, true_signature);
     if (cppmeth) {
-      void* fptr = (void*)interop::GetFunctionAddress(cppmeth, false);
+      void* fptr = (void*)interop::GetFunctionAddress(cppmeth);
       if (fptr)
         return fptr;
     }
@@ -2963,7 +2963,7 @@ static void* PyFunction_AsCPointer(PyObject* pyobject,
       static interop::TCppScope_t scope =
           interop::GetScope("__cppjit_internal");
       const auto& methods = interop::GetMethodsFromName(scope, wname.str());
-      wpraddress = interop::GetFunctionAddress(methods[0], false);
+      wpraddress = interop::GetFunctionAddress(methods[0]);
       sWrapperReference[wpraddress] = ref;
 
       // cache the new wrapper

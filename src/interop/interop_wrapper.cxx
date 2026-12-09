@@ -1,10 +1,3 @@
-#ifndef _WIN32
-#ifndef _CRT_SECURE_NO_WARNINGS
-// silence warnings about getenv, strncpy, etc.
-#define _CRT_SECURE_NO_WARNINGS
-#endif
-#endif
-
 #include "precommondefs.h" // This defines several system feature macros and should be included before any system header.
 
 // Bindings
@@ -40,25 +33,6 @@ static inline size_t CALL_NARGS(size_t nargs) { return nargs & ~DIRECT_CALL; }
 #include <vector>
 
 std::recursive_mutex InterOpMutex;
-
-// builtin types
-static std::set<std::string> g_builtins = {"bool",
-                                           "char",
-                                           "signed char",
-                                           "unsigned char",
-                                           "wchar_t",
-                                           "short",
-                                           "unsigned short",
-                                           "int",
-                                           "unsigned int",
-                                           "long",
-                                           "unsigned long",
-                                           "long long",
-                                           "unsigned long long",
-                                           "float",
-                                           "double",
-                                           "long double",
-                                           "void"};
 
 // global initialization -----------------------------------------------------
 namespace {
@@ -206,12 +180,6 @@ acquireOrCreateInterpreter(const InterOpPaths& Paths) {
 }
 
 static void configureInterpreter(const InterOpPaths& Paths) {
-  std::set<std::string> bi{g_builtins};
-  for (const auto& name : bi) {
-    for (const char* a : {"*", "&", "*&", "[]", "*[]"})
-      g_builtins.insert(name + a);
-  }
-
   // set opt level (default to 2 if not given; Cling itself defaults to 0)
   int optLevel = 2;
 
@@ -910,16 +878,12 @@ static inline void release_args(Parameter* args, size_t nargs) {
 static inline bool WrapperCall(interop::TCppMethod_t method, size_t nargs,
                                void* args_, void* self, void* result) {
   Parameter* args = (Parameter*)args_;
-  // bool is_direct = nargs & DIRECT_CALL;
   nargs = CALL_NARGS(nargs);
 
-  // if (!is_ready(wrap, is_direct))
-  //     return false;        // happens with compilation error
   InterOpMutex.lock();
   if (Cpp::JitCall JC = Cpp::MakeFunctionCallable(method)) {
     InterOpMutex.unlock();
     bool runRelease = false;
-    // const auto& fgen = /* is_direct ? faceptr.fDirect : */ faceptr;
     if (nargs <= cpyrt::SMALL_ARGS_N) {
       void* smallbuf[cpyrt::SMALL_ARGS_N];
       if (nargs)
@@ -952,16 +916,9 @@ static inline T CallT(interop::TCppMethod_t method, interop::TCppObject_t self,
   return (T)-1;
 }
 
-#ifdef PRINT_DEBUG
-#define _IMP_CALL_PRINT_STMT(type) printf("IMP CALL with type: %s\n", #type);
-#else
-#define _IMP_CALL_PRINT_STMT(type)
-#endif
-
 #define CPPJIT_IMP_CALL(typecode, rtype)                                       \
   rtype interop::Call##typecode(TCppMethod_t method, TCppObject_t self,        \
                                 size_t nargs, void* args) {                    \
-    _IMP_CALL_PRINT_STMT(rtype)                                                \
     return CallT<rtype>(method, self, nargs, args);                            \
   }
 
@@ -1033,8 +990,7 @@ interop::TCppObject_t interop::CallO(TCppMethod_t method, TCppObject_t self,
   return TCppObject_t{};
 }
 
-interop::TCppFuncAddr_t interop::GetFunctionAddress(TCppMethod_t method,
-                                                    bool /*check_enabled*/) {
+interop::TCppFuncAddr_t interop::GetFunctionAddress(TCppMethod_t method) {
   std::lock_guard<std::recursive_mutex> Lock(InterOpMutex);
   return Cpp::GetFunctionAddress(method);
 }
