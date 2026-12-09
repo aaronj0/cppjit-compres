@@ -60,8 +60,6 @@ def set_ownership_policy(match_class, match_method, python_owns_result):
     )
 
 
-# NB: Ideally, we'd use the version commented out below, but for now, we
-#     make do with the hackier version here.
 def rename_attribute(match_class, orig_attribute, new_attribute, keep_orig=False):
     class attribute_pythonizor(object):
         class getter(object):
@@ -89,7 +87,6 @@ def rename_attribute(match_class, orig_attribute, new_attribute, keep_orig=False
             self.match_class = re.compile(match_class)
             self.match_attr = re.compile(orig_attribute)
             self.new_attr = new_attribute
-            self.keep_orig = keep_orig
 
         def __call__(self, obj, name):
             if not self.match_class.match(name):
@@ -98,25 +95,8 @@ def rename_attribute(match_class, orig_attribute, new_attribute, keep_orig=False
                 if self.match_attr.match(k):
                     tmp = property(self.getter(k), self.setter(k), self.deleter(k))
                     setattr(obj, self.new_attr, tmp)
-                    # if not self.keep_orig: delattr(obj, k)
 
     return attribute_pythonizor(match_class, orig_attribute, new_attribute, keep_orig)
-
-
-#         def __call__(self, obj, name):
-#             import sys
-#             if not self.match_class.match(name):
-#                 return
-#             sys.stderr.write("%s %s %s %s" % ("!!!", obj, name, "\n"))
-#             for k in dir(obj): #obj.__dict__:
-#                 if not self.match_attr.match(k): continue
-#                 try:
-#                    tmp = getattr(obj, k)
-#                 except Exception as e:
-#                    continue
-#                 setattr(obj, self.new_attr, tmp)
-#                 if not self.keep_orig: delattr(obj, k)
-#     return method_pythonizor(match_class, orig_attribute, new_attribute, keep_orig)
 
 
 # Shared with PyPy:
