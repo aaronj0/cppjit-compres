@@ -3213,8 +3213,6 @@ struct faux_initlist {
   iterator _M_array; // ie. _First;
   iterator _Last;
 };
-#else
-#define NO_KNOWN_INITIALIZER_LIST 1
 #endif
 
 } // unnamed namespace
@@ -3255,9 +3253,6 @@ void cpyrt::InitializerListConverter::Clear() {
 bool cpyrt::InitializerListConverter::SetArg(PyObject* pyobject,
                                              Parameter& para,
                                              CallContext* ctxt) {
-#ifdef NO_KNOWN_INITIALIZER_LIST
-  return false;
-#else
   if (fBuffer)
     Clear();
 
@@ -3369,7 +3364,6 @@ bool cpyrt::InitializerListConverter::SetArg(PyObject* pyobject,
   para.fValue.fVoidp = (void*)fake;
   para.fTypeCode = 'V'; // means ptr that backend has to free after call
   return true;
-#endif
 }
 
 namespace cppjit::cpyrt {

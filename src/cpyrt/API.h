@@ -11,18 +11,6 @@
 #pragma warning(disable : 4251)
 #pragma warning(disable : 4800)
 #endif
-#if defined(linux)
-#include <stdio.h>
-#ifdef _POSIX_C_SOURCE
-#undef _POSIX_C_SOURCE
-#endif
-#ifdef _FILE_OFFSET_BITS
-#undef _FILE_OFFSET_BITS
-#endif
-#ifdef _XOPEN_SOURCE
-#undef _XOPEN_SOURCE
-#endif
-#endif
 #include "Python.h"
 
 #define CPYRT_VERSION_HEX 0x011200
