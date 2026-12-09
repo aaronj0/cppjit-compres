@@ -65,11 +65,8 @@ def bind_value(type_name, address, dims=None):
 
 # import low-level python converters
 for _name in ["addressof", "as_cobject", "as_capsule", "as_ctypes", "as_memoryview"]:
-    try:
-        exec("%s = cppjit._backend.%s" % (_name, _name))
-        __all__.append(_name)
-    except AttributeError:
-        pass
+    exec("%s = cppjit._backend.%s" % (_name, _name))
+    __all__.append(_name)
 del _name
 
 # create low-level helpers once

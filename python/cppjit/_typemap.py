@@ -82,9 +82,6 @@ class _Bool(with_metaclass(_BoolMeta, object)):
 
 
 def initialize(backend):
-    if not hasattr(backend, "type_map"):
-        return
-
     tm = backend.type_map
 
     # boolean type (builtin type bool can nog be subclassed)
