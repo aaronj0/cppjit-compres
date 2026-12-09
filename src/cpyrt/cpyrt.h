@@ -13,25 +13,6 @@
 // #define MS_NO_COREDLL 1
 #endif
 
-// to prevent problems with fpos_t and redefinition warnings
-#if defined(linux)
-
-#include <stdio.h>
-
-#ifdef _POSIX_C_SOURCE
-#undef _POSIX_C_SOURCE
-#endif
-
-#ifdef _FILE_OFFSET_BITS
-#undef _FILE_OFFSET_BITS
-#endif
-
-#ifdef _XOPEN_SOURCE
-#undef _XOPEN_SOURCE
-#endif
-
-#endif // linux
-
 #define PY_SSIZE_T_CLEAN
 #include "Python.h"
 #include <sys/types.h>
