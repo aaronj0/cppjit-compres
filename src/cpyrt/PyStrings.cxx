@@ -22,13 +22,3 @@ bool cpyrt::CreatePyStrings() {
 
   return true;
 }
-
-//-----------------------------------------------------------------------------
-PyObject* cpyrt::DestroyPyStrings() {
-  // Remove all cached python strings.
-#define CPYRT_DESTROY_PYSTRING(var, str) Py_CLEAR(PyStrings::var);
-  CPYRT_PYSTRINGS(CPYRT_DESTROY_PYSTRING)
-#undef CPYRT_DESTROY_PYSTRING
-
-  Py_RETURN_NONE;
-}
