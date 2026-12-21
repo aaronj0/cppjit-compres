@@ -333,3 +333,55 @@ class TestCONCURRENT:
         callback = gbl.NS1.callback
         callback.__release_gil__ = True
         assert callback(add, 1, 2) == 3
+
+    def test09_nested_templated_lookup_keeps_the_lock(self):
+        """A templated name resolved under the interop lock leaves it held"""
+        import cppjit
+
+        cppjit.cppdef(r"""
+        #include "cpyrt/API.h"
+        #include <atomic>
+        #include <chrono>
+        #include <thread>
+
+        // The interop header is not installed: declare what the test calls.
+        namespace cppjit::interop {
+            bool Compile(const std::string& code, bool silent);
+            TCppScope_t GetFullScope(const std::string& name);
+            std::string ResolveName(const std::string& name);
+        }
+
+        namespace NestedScope {
+            template <typename T> struct Box { T t; };
+            std::thread gOther;
+            std::atomic<bool> gResolved{false};
+            bool gScoped = false, gEntered = true;
+
+            // Runs in a declaration, under the lock: after the nested lookup,
+            // gives another thread 300 ms to take the lock as well.
+            int probe() {
+                gScoped = cppjit::interop::GetFullScope("NestedScope::Box<int>").data;
+                gOther = std::thread([] {
+                    cppjit::interop::ResolveName("int");
+                    gResolved = true;
+                });
+                for (int i = 0; i < 30 && !gResolved; ++i)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                gEntered = gResolved;
+                return 0;
+            }
+
+            bool declare() {
+                bool compiled = cppjit::interop::Compile(
+                    "namespace NestedScope { int gProbed = probe(); }", false);
+                if (gOther.joinable())
+                    gOther.join();
+                return compiled;
+            }
+        }""")
+
+        ns = cppjit.gbl.NestedScope
+        assert ns.declare()
+
+        assert ns.gScoped
+        assert not ns.gEntered

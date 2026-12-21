@@ -725,10 +725,8 @@ interop::TCppScope_t interop::GetScope(const std::string& name,
     // Splitting off the argument list and resolving it directly cannot
     // represent non-type arguments such as the `3` in std::array<float, 3>.
     std::vector<Cpp::TemplateArgInfo> types;
-    InterOpMutex.unlock(); // unlock to allow AppendTypesSlow
     bool added_new_type =
         !interop::AppendTypesSlow(name, types, /*parent=*/parent_scope);
-    std::lock_guard<std::recursive_mutex> Lock(InterOpMutex);
     if (added_new_type && types.size() == 1) {
       // A pointer or reference spelling (e.g. "std::chrono::nanoseconds *",
       // the return type of std::array<nanoseconds, N>::begin()) does not
