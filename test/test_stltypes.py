@@ -2196,6 +2196,27 @@ class TestSTLPAIR:
         assert a == 1
         assert b == 2
 
+    def test02_pair_from_tuple_in_template(self):
+        """A 2-tuple deduces a std::pair template parameter"""
+
+        import cppjit
+
+        cppjit.cppdef("""\
+        #include <utility>
+        namespace PairDeduction {
+            template<class T> T sum(const std::pair<T, T>& p) { return p.first + p.second; }
+            template<class A, class B> B second(std::pair<A, B> p) { return p.second; }
+            struct Acc {
+                template<class T> T sum(const std::pair<T, T>& p) { return p.first + p.second; }
+            };
+        }""")
+
+        ns = cppjit.gbl.PairDeduction
+
+        assert ns.sum((1, 2)) == 3
+        assert ns.second((1, 2.5)) == 2.5
+        assert ns.Acc().sum((3, 4)) == 7
+
 
 class TestSTLEXCEPTION:
     def setup_class(cls):
