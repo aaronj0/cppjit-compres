@@ -565,7 +565,10 @@ bool interop::AppendTypesSlow(const std::string& name,
       types.emplace_back(type.data);
       return false;
     }
-    return true;
+    if (!parent || parent == Cpp::GetGlobalScope())
+      return true;
+    // The name may live in a namespace enclosing parent: fall through to the
+    // trampoline, which does unqualified lookup from there.
   }
 
   std::lock_guard<std::recursive_mutex> Lock(InterOpMutex);
@@ -577,11 +580,27 @@ bool interop::AppendTypesSlow(const std::string& name,
   if (!struct_count)
     Cpp::Declare(code.c_str(), /*silent=*/true); // initialize the trampoline
 
-  // The trampoline declares its variable in the global scope, so a name
-  // written relative to a parent (e.g. "vector<int>" looked up in std)
-  // won't resolve. Try the name as given, then qualified by the parent.
+  // Declare the trampoline inside the innermost namespace enclosing parent, so
+  // that names resolve with C++ unqualified lookup from there.
+  std::string lookup_ns;
+  TCppScope_t lookup_scope = nullptr;
+  for (TCppScope_t s = parent; s && s != Cpp::GetGlobalScope();
+       s = Cpp::GetParentScope(s)) {
+    if (!Cpp::IsNamespace(s))
+      continue;
+    // an anonymous namespace can not be reopened by name
+    std::string qname = Cpp::GetQualifiedName(s);
+    if (!qname.empty() && qname.find('(') == std::string::npos) {
+      lookup_ns = qname;
+      lookup_scope = s;
+    }
+    break;
+  }
+
+  // Names nested in a class parent are not visible from its namespace. Try
+  // the name as given, then qualified by the parent.
   std::vector<std::string> candidates = {resolved_name};
-  if (parent && parent != Cpp::GetGlobalScope() &&
+  if (parent && parent != Cpp::GetGlobalScope() && parent != lookup_scope &&
       (interop::IsNamespace(parent) || interop::IsClass(parent)))
     candidates.push_back(Cpp::GetQualifiedCompleteName(parent) +
                          "::" + resolved_name);
@@ -591,13 +610,16 @@ bool interop::AppendTypesSlow(const std::string& name,
     // nodebug: with -g the variable's debug info would carry the full DIE
     // tree of every template argument (all member declarations included) --
     // a large, uncacheable per-lookup cost on heavyweight types.
-    if (!Cpp::Declare(("__cppjit_interop_AppendTypesSlow<" + candidate +
-                       "> __attribute__((nodebug)) " + var + ";\n")
-                          .c_str(),
-                      /*silent=*/true)) {
-      TCppType_t varN =
-          Cpp::GetVariableType(Cpp::GetNamed(var.c_str(), /*parent=*/nullptr));
+    std::string decl = "__cppjit_interop_AppendTypesSlow<" + candidate +
+                       "> __attribute__((nodebug)) " + var + ";\n";
+    if (!lookup_ns.empty())
+      decl = "namespace " + lookup_ns + " { " + decl + "}\n";
+    if (!Cpp::Declare(decl.c_str(), /*silent=*/true)) {
+      TCppType_t varN = Cpp::GetVariableType(Cpp::GetNamed(
+          var.c_str(), lookup_ns.empty() ? nullptr : lookup_scope));
       TCppScope_t instance_class = Cpp::GetScopeFromType(varN);
+      if (!instance_class)
+        continue; // declared despite errors
       size_t oldSize = types.size();
       Cpp::GetClassTemplateInstantiationArgs(instance_class, types);
       return oldSize == types.size();
@@ -619,11 +641,22 @@ bool interop::AppendTypesSlow(const std::string& name,
     const char* integral_value = nullptr;
     interop::TCppType_t type = nullptr;
 
-    type = GetType(i, /*enable_slow_lookup=*/true);
-    if (!type && parent &&
-        (interop::IsNamespace(parent) || interop::IsClass(parent))) {
-      type =
-          interop::GetTypeFromScope(interop::GetNamed(resolved_name, parent));
+    if (!lookup_ns.empty()) {
+      // resolve from within the namespace, as for the trampoline above
+      std::string id = "__cppjit_interop_s" + std::to_string(struct_count++);
+      if (!Cpp::Declare(("namespace " + lookup_ns + " { using " + id +
+                         " = __typeof__(" + i + "); }\n")
+                            .c_str(),
+                        /*silent=*/true))
+        type = Cpp::GetCanonicalType(
+            Cpp::GetTypeFromScope(Cpp::GetNamed(id, lookup_scope)));
+    } else {
+      type = GetType(i, /*enable_slow_lookup=*/true);
+      if (!type && parent &&
+          (interop::IsNamespace(parent) || interop::IsClass(parent))) {
+        type =
+            interop::GetTypeFromScope(interop::GetNamed(resolved_name, parent));
+      }
     }
 
     if (!type) {

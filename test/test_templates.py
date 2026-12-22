@@ -1469,6 +1469,31 @@ class TestTEMPLATES:
         assert "errpath::Buf" in msg
         assert "<unnamed>" not in msg
 
+    def test41_template_args_from_enclosing_namespace(self):
+        """Template arguments resolve with unqualified lookup from the scope"""
+
+        import cppjit
+
+        cppjit.cppdef("""\
+        namespace EnclosingLookup {
+            typedef float F;
+            namespace Inner {
+                struct Holder {
+                    template<class U> int size() { return sizeof(U); }
+                    template<class U> int value_size() {
+                        return sizeof(typename U::value_type); }
+                };
+                template<class U> int size() { return sizeof(U); }
+            }
+        }""")
+
+        ns = cppjit.gbl.EnclosingLookup
+        h = ns.Inner.Holder()
+
+        assert h.size["F"]() == 4
+        assert h.value_size["std::vector<F>"]() == 4
+        assert ns.Inner.size["F"]() == 4
+
 
 @mark.skipif((IS_MAC and IS_CLING), reason="setup class fails with OS X cling")
 class TestTEMPLATED_TYPEDEFS:
