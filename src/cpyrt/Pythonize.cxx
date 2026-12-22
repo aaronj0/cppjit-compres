@@ -20,6 +20,7 @@ using namespace cppjit;
 // Standard
 #include <algorithm>
 #include <complex>
+#include <deque>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -1711,12 +1712,58 @@ bool cpyrt::Pythonize(PyObject* pyclass, interop::TCppScope_t scope) {
                         METH_NOARGS);
   }
 
-  // for STL containers, and user classes modeled after them
-  // the attribute must be a cpyrt overload, otherwise the check gives false
-  // positives in the case where the class has a non-function attribute that is
-  // called "size".
-  if (HasAttrDirect(pyclass, PyStrings::gSize, /*mustBecpyrt=*/true)) {
-    Utility::AddToClass(pyclass, "__len__", "size");
+  // for STL containers, and user classes modeled after them: size() becomes
+  // __len__ only for iterable (begin/end) or indexable (operator[]) classes
+  // whose size() returns an integer, else len() and bool() fail on valid
+  // objects. Either may be inherited, as long as one is declared here (else
+  // __len__ is inherited too).
+  {
+    bool sizeDirect =
+        HasAttrDirect(pyclass, PyStrings::gSize, /*mustBecpyrt=*/true);
+    bool ifaceDirect = (HasAttrDirect(pyclass, PyStrings::gBegin) &&
+                        HasAttrDirect(pyclass, PyStrings::gEnd)) ||
+                       HasAttrDirect(pyclass, PyStrings::gGetItem);
+    PyObject* size_attr = (sizeDirect || ifaceDirect)
+                              ? PyObject_GetAttr(pyclass, PyStrings::gSize)
+                              : nullptr;
+    if (!size_attr)
+      PyErr_Clear();
+    else if (!CPPOverload_Check(size_attr)) {
+      // a non-function attribute called "size"
+      Py_DECREF(size_attr);
+      size_attr = nullptr;
+    }
+    bool isContainer = size_attr &&
+                       PyObject_HasAttr(pyclass, PyStrings::gBegin) &&
+                       PyObject_HasAttr(pyclass, PyStrings::gEnd);
+    if (size_attr && !isContainer) {
+      // every instance has a default __getitem__: require a C++ operator[]
+      PyObject* gi = PyObject_GetAttr(pyclass, PyStrings::gGetItem);
+      if (gi) {
+        isContainer = CPPOverload_Check(gi);
+        Py_DECREF(gi);
+      } else
+        PyErr_Clear();
+    }
+    if (isContainer) {
+      // find the scope (this class or a base) that declares size()
+      std::vector<interop::TCppMethod_t> sizes;
+      std::deque<interop::TCppScope_t> todo{klass->fCppType};
+      while (sizes.empty() && !todo.empty()) {
+        interop::TCppScope_t s = todo.front();
+        todo.pop_front();
+        sizes = interop::GetMethodsFromName(s, "size");
+        for (interop::TCppIndex_t i = 0; i < interop::GetNumBases(s); ++i)
+          todo.push_back(interop::GetBaseScope(s, i));
+      }
+      for (interop::TCppMethod_t m : sizes) {
+        if (interop::IsIntegerType(interop::GetMethodReturnType(m))) {
+          Utility::AddToClass(pyclass, "__len__", "size");
+          break;
+        }
+      }
+    }
+    Py_XDECREF(size_attr);
   }
 
   if (HasAttrDirect(pyclass, PyStrings::gContains)) {

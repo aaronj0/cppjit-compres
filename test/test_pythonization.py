@@ -320,6 +320,49 @@ class TestClassPYTHONIZATION:
         optr.__smartptr__().reset(o2)
         assert optr == o2
 
+    def test11_len_for_integer_sized_containers(self):
+        """size() maps to __len__ only for containers with an integer size"""
+
+        import cppjit
+
+        cppjit.cppdef("""\
+        #include <cstddef>
+        namespace LenFromSize {
+            struct Shape { int rows = 2, cols = 3; };
+            struct Grid {
+                int data[6] = {};
+                int* begin() { return data; }
+                int* end() { return data + 6; }
+                Shape size() const { return {}; }
+            };
+            struct Triple {
+                int data[3] = {1, 2, 3};
+                int* begin() { return data; }
+                int* end() { return data + 3; }
+                static const std::size_t size() { return 3; }
+            };
+            struct Indexed {
+                int data[2] = {};
+                int& operator[](std::size_t i) { return data[i]; }
+                std::size_t size() const { return 2; }
+            };
+            struct Sized { int size() const { return 4; } };
+            struct Ranged : Sized {
+                int data[4] = {};
+                int* begin() { return data; }
+                int* end() { return data + 4; }
+            };
+        }""")
+
+        ns = cppjit.gbl.LenFromSize
+
+        assert not hasattr(ns.Grid, "__len__")
+        assert len(ns.Triple()) == 3
+        assert len(ns.Indexed()) == 2
+
+        assert not hasattr(ns.Sized, "__len__")
+        assert len(ns.Ranged()) == 4
+
 
 ## actual test run
 if __name__ == "__main__":
