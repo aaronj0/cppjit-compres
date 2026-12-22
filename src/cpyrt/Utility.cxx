@@ -333,14 +333,20 @@ cpyrt::Utility::FindBinaryOperator(const std::string& lcname,
   }
   if (scope)
     pyfunc = BuildOperator(lcname, rcname, op, scope, reverse);
-  if (!pyfunc)
-    if ((scope = interop::GetScope(TypeManip::extract_namespace(lcname))))
-      pyfunc = BuildOperator(lcname, rcname, op, scope, reverse);
 
-  if (!pyfunc &&
-      scope != interop::GetGlobalScope()) // search in global scope anyway
+  // search the global scope before the namespace of the left operand: an
+  // exact global overload is what C++ selects over a more generic one found
+  // there, such as a std inserter for a base class of the right operand
+  if (!pyfunc && scope != interop::GetGlobalScope())
     pyfunc =
         BuildOperator(lcname, rcname, op, interop::GetGlobalScope(), reverse);
+
+  if (!pyfunc) {
+    interop::TCppScope_t lcscope =
+        interop::GetScope(TypeManip::extract_namespace(lcname));
+    if (lcscope && lcscope != scope && lcscope != interop::GetGlobalScope())
+      pyfunc = BuildOperator(lcname, rcname, op, lcscope, reverse);
+  }
 
   if (!pyfunc) {
     // For GNU on clang, search the internal __gnu_cxx namespace for binary
